@@ -33,6 +33,6 @@
 Clone le dépôt et rends le script exécutable :
 
 ```bash
-git clone [https://github.com/misterPapaye/Fedora-Game-Forge.git](https://github.com/misterPapaye/Fedora-Game-Forge.git)
-cd Fedora-Game-Forge
+git clone https://github.com/misterPapaye/FedoraGameForge.git
+cd FedoraGameForge
 chmod +x fedora-gaming-setup.sh
