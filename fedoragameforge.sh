@@ -5,7 +5,7 @@
 # =============================================================================
 set -Eeuo pipefail
 
-readonly VERSION="1.0.0"
+readonly SCRIPT_VERSION="1.0.0"
 readonly ACCENT="#16ac77"
 LOG_FILE="/tmp/fedora-gaming-setup.log"
 
@@ -146,10 +146,12 @@ start_sudo() {
 preflight() {
     ((EUID != 0)) || die "Ne lancez pas ce script en root : il demandera sudo quand nécessaire."
     [[ -n ${HOME:-} && -d $HOME ]] || die "\$HOME invalide."
-    # shellcheck disable=SC1091
-    source /etc/os-release
-    [[ ${ID:-} == fedora ]] || die "Ce script cible Fedora (détecté : ${ID:-inconnu})."
-    (( ${VERSION_ID:-0} >= 43 )) || die "Fedora 43 ou plus récent requis."
+    # os-release définit VERSION, NAME, etc. : on le lit dans un sous-shell pour ne pas polluer le script.
+    local os_id os_ver
+    os_id="$(. /etc/os-release && printf '%s' "${ID:-}")"
+    os_ver="$(. /etc/os-release && printf '%s' "${VERSION_ID:-0}")"
+    [[ $os_id == fedora ]] || die "Ce script cible Fedora (détecté : ${os_id:-inconnu})."
+    [[ $os_ver =~ ^[0-9]+ ]] && (( ${os_ver%%.*} >= 43 )) || die "Fedora 43 ou plus récent requis."
     [[ $(uname -m) == x86_64 ]] || die "Architecture x86_64 requise."
     [[ ! -e /run/ostree-booted ]] || die "Édition atomique (Silverblue…) non prise en charge."
 }
@@ -224,7 +226,7 @@ do_repos() {
 }
 do_deps() {
     sudo dnf install -y curl wget jq unzip python3 python3-pip fuse fuse-libs \
-        gamemode mangohud pciutils mokutil openssl tar
+        gamemode mangohud pciutils mokutil openssl tar dnf5-plugins
 }
 module_base() {
     section "Prérequis système et dépôts (module B)"
@@ -810,7 +812,7 @@ module_epic() {
 # ====================================================================== CLI ===
 usage() {
     cat <<EOF
-fedora-gaming-setup.sh $VERSION
+fedora-gaming-setup.sh $SCRIPT_VERSION
 
 Usage : ./fedora-gaming-setup.sh [options]   (sans option : menu interactif)
 
@@ -902,7 +904,7 @@ main() {
     start_sudo
     install_gum
 
-    box "FEDORA GAMING SETUP  v$VERSION" "" \
+    box "FEDORA GAMING SETUP  v$SCRIPT_VERSION" "" \
         "Nvidia signé · Steam + GE-Proton · Rockstar · Ubisoft · Epic" \
         "Journal : $LOG_FILE"
 
