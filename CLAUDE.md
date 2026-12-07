@@ -226,7 +226,7 @@ Le dossier temporaire du bac à sable n'est pas visible de l'hôte : utiliser `~
 
 ## État d'avancement
 
-**v2.0.0 (2026-12-07)**, réécriture depuis la v1 (Fedora seul, menu à cases à cocher) :
+**v2.0.1 (2026-12-07)**, réécriture depuis la v1 (Fedora seul, menu à cases à cocher) :
 - ✅ Assistant par questions + récapitulatif ; options CLI rétrocompatibles (+ `--fortnite`,
   `--gpu=`, `--nvidia-driver=`, `--rockstar`, `--ubisoft`, `--perf`, `--check`).
 - ✅ Couche multi-distribution ; Steam, GE-Proton, Epic, Mesa et GameMode/MangoHud par famille.
@@ -236,8 +236,13 @@ Le dossier temporaire du bac à sable n'est pas visible de l'hôte : utiliser `~
 - ✅ Bugs v1 corrigés : course `grep -q`/pipefail, GPU via sysfs (pciutils absent au départ),
   `update-desktop-database` non garanti, dépôt Charm ajouté sans raison, télémétrie GTA
   rattachée à Steam (désormais à Rockstar), anciens noms dans les messages.
-- ✅ Conteneur Fedora 45 : `--gpu=amd --perf --epic`, Steam, relance, `--check` → OK.
-- Résultats Ubuntu / Debian / Arch / openSUSE : voir le journal des sessions.
+- ✅ Conteneurs Fedora 45, Ubuntu 26.04, Debian 13, Arch, openSUSE Tumbleweed : `--gpu=amd --perf
+  --epic`, `steam_install`, relance (idempotence), `--check` → tout OK, aucun module en échec.
+  Bug trouvé ainsi : l'image Arch n'a aucun bloc `[multilib]` (même commenté) → le script
+  l'ajoute désormais s'il est absent.
+- Harnais : sur openSUSE, sudoers impose `targetpw` (mot de passe root) ; le harnais ajoute
+  `Defaults:t !targetpw, verifypw=any`. Un vrai utilisateur openSUSE tape simplement le mot de
+  passe root à la demande de sudo.
 
 ### Chantiers ouverts / idées
 - Valider sur matériel réel : Fedora + Nvidia signé + Fortnite ; Ubuntu 26.04 + Nvidia ;
@@ -256,4 +261,4 @@ Le dossier temporaire du bac à sable n'est pas visible de l'hôte : utiliser `~
 - **2026-12-07 (session 1)** : premier CLAUDE.md (v1).
 - **2026-12-07 (session 2)** : recherche web (EAC v2, Epic Preview, Universal Blue, pilotes par
   distribution), inspection de l'image `akmods-nvidia-open` dans le registre, audit, réécriture v2,
-  README v2, tests en conteneurs.
+  README v2, tests en conteneurs des 5 familles (tous verts après correctif multilib Arch).
