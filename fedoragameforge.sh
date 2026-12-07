@@ -790,13 +790,31 @@ nvidia_suse() {
 }
 
 # ====================================================== EAC Linux v2 (Fortnite) ===
-eac_lsm_arg() {  # écrit « lsm=… » si le BPF LSM n'est pas actif, rien sinon
+kernel_config_lsm() {  # valeur CONFIG_LSM du noyau courant, vide si introuvable
+    local cfg="/boot/config-$(uname -r)"
+    if [[ -r $cfg ]]; then sed -nE 's/^CONFIG_LSM="([^"]*)"/\1/p' "$cfg"
+    elif [[ -r /proc/config.gz ]]; then zcat /proc/config.gz | sed -nE 's/^CONFIG_LSM="([^"]*)"/\1/p'
+    fi
+    return 0
+}
+
+# Écrit « lsm=… » si le BPF LSM n'est pas actif, rien sinon. Ne devine jamais une
+# liste au hasard : une liste fausse peut désactiver SELinux ou AppArmor.
+eac_lsm_arg() {
     local cur cfg list
     cur="$(cat /sys/kernel/security/lsm 2>/dev/null || true)"
-    [[ ,$cur, == *,bpf,* ]] && return 0
-    cfg="/boot/config-$(uname -r)"
-    list="$(sed -nE 's/^CONFIG_LSM="([^"]*)"/\1/p' "$cfg" 2>/dev/null || true)"
-    list="${list:-$EAC_LSM_FALLBACK}"
+    cfg="$(kernel_config_lsm)"
+    if [[ -n $cur ]]; then
+        [[ ,$cur, == *,bpf,* ]] && return 0
+    elif [[ ,$cfg, == *,bpf,* ]] && ! grep -qE '(^| )lsm=' /proc/cmdline; then
+        return 0   # securityfs illisible, mais bpf est dans la liste par défaut du noyau
+    fi
+    list="$cfg"
+    [[ -z $list && $DISTRO_ID == ubuntu ]] && list="$EAC_LSM_FALLBACK"
+    if [[ -z $list ]]; then
+        echo "Liste des LSM indéterminable : ajoutez bpf à lsm= vous-même si 'cat /sys/kernel/security/lsm' ne le contient pas." >&2
+        return 0
+    fi
     [[ ,$list, == *,bpf,* ]] || list="$list,bpf"
     echo "lsm=$list"
 }
