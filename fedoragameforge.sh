@@ -9,7 +9,7 @@
 set -Eeuo pipefail
 
 readonly SCRIPT_NAME="fedoragameforge.sh"
-readonly SCRIPT_VERSION="2.0.0"
+readonly SCRIPT_VERSION="2.0.1"
 readonly ACCENT="#16ac77"
 # Noms « fedora-gaming-setup » historiques : les machines déjà configurées en dépendent.
 LOG_FILE="/tmp/fedora-gaming-setup.log"
@@ -427,7 +427,11 @@ arch_enable_multilib() {
     confirm "Le dépôt multilib (bibliothèques 32 bits, Steam) est désactivé. L'activer ?" yes \
         || { warn "multilib désactivé : Steam et les pilotes 32 bits seront indisponibles."; return 0; }
     [[ -e /etc/pacman.conf.fgs-backup ]] || sudo cp /etc/pacman.conf /etc/pacman.conf.fgs-backup
-    sudo sed -i '/^#\[multilib\]$/{s/^#//;n;s/^#[[:space:]]*Include/Include/}' /etc/pacman.conf
+    if grep -q '^#\[multilib\]' /etc/pacman.conf; then
+        sudo sed -i '/^#\[multilib\]$/{s/^#//;n;s/^#[[:space:]]*Include/Include/}' /etc/pacman.conf
+    else   # bloc absent (images minimales) : on l'ajoute
+        printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' | sudo tee -a /etc/pacman.conf >/dev/null
+    fi
     grep -qx multilib <<<"$(pacman-conf --repo-list)" || die "Impossible d'activer multilib : éditez /etc/pacman.conf."
 }
 
